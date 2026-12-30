@@ -55,14 +55,22 @@ historic.sql
 
 Run `historic.sql` in MySQL Workbench. It creates `parking_db` and the empty `tickets` table if needed. Existing rows are preserved.
 
-The backend defaults to MySQL on localhost port 3306 with user `root` and an empty password. Set `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` in your environment to match your local account.
+The backend connects to `parking_db` on localhost port 3306. Use the MySQL credentials that work in Workbench. The Swing login is separate.
 
 ## Run on Windows
 
-From the project root with JDK 25 and MySQL running, build both modules and start the backend.
+From the project root with JDK 25, build both modules. The startup test uses an in-memory H2 database.
 
 ```powershell
 .\parking-backend\mvnw.cmd clean package
+```
+
+Start MySQL and run these commands in the same PowerShell window. Enter your MySQL username and password at the prompt. The environment variables last for this session.
+
+```powershell
+$dbLogin = Get-Credential -UserName root -Message "MySQL login for parking_db"
+$env:SPRING_DATASOURCE_USERNAME = $dbLogin.UserName
+$env:SPRING_DATASOURCE_PASSWORD = $dbLogin.GetNetworkCredential().Password
 .\parking-backend\mvnw.cmd -pl parking-backend spring-boot:run
 ```
 
