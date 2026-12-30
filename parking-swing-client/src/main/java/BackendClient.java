@@ -1,4 +1,6 @@
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
+import java.util.Map;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -8,12 +10,10 @@ public class BackendClient {
     private final String baseUrl = "http://localhost:8080";
 
     public String createEntryTicket(Car car) throws Exception {
-        String json = """
-            {"plate":"%s","type":"%s"}
-            """.formatted(escape(car.getPlate()), escape(car.getType()));
+        String json = new ObjectMapper().writeValueAsString(Map.of("plate", car.getPlate(), "type", car.getType()));
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl + "/tickets/entry"))
+                .uri(URI.create(baseUrl + "/api/tickets/entry"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
@@ -27,7 +27,4 @@ public class BackendClient {
         return response.body();
     }
 
-    private static String escape(String s) {
-        return s == null ? "" : s.replace("\"", "\\\"");
-    }
 }

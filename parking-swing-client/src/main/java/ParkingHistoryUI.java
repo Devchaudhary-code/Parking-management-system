@@ -47,15 +47,17 @@ public class ParkingHistoryUI extends JFrame {
 
     private final JLabel statusText = new JLabel("Ready");
     private final JProgressBar progress = new JProgressBar();
+    private SwingWorker<List<TicketDTO>, Void> activeRequest;
+    private boolean clearingFilters;
 
     public ParkingHistoryUI() {
         super("Parking • History");
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(1200, 700);
-        setLocationRelativeTo(null);
-
         setContentPane(buildRoot());
+        pack();
+        setSize(Math.max(1200, getWidth()), 700);
+        setLocationRelativeTo(null);
         wireActions();
 
 
@@ -122,15 +124,17 @@ public class ParkingHistoryUI extends JFrame {
         apply.addActionListener(e -> refresh());
         refresh.addActionListener(e -> refresh());
         clear.addActionListener(e -> {
+            clearingFilters = true;
             plateField.setText("");
             statusBox.setSelectedItem("CLOSED");
             typeBox.setSelectedItem("ALL");
             sortBox.setSelectedIndex(0);
+            clearingFilters = false;
             refresh();
         });
 
-        header.add(titleBlock, BorderLayout.WEST);
-        header.add(filters, BorderLayout.EAST);
+        header.add(titleBlock, BorderLayout.NORTH);
+        header.add(filters, BorderLayout.CENTER);
 
 
         JPanel divider = new JPanel();
@@ -187,6 +191,7 @@ public class ParkingHistoryUI extends JFrame {
     }
 
     private void refresh() {
+        if (clearingFilters) return;
         Map<String, String> params = new LinkedHashMap<>();
 
         String plate = plateField.getText().trim();
@@ -210,7 +215,8 @@ public class ParkingHistoryUI extends JFrame {
         String url = buildUrl(API_BASE, params);
         setBusy(true, "Loading…");
 
-        new SwingWorker<List<TicketDTO>, Void>() {
+        if (activeRequest != null) activeRequest.cancel(true);
+        activeRequest = new SwingWorker<>() {
             @Override
             protected List<TicketDTO> doInBackground() throws Exception {
                 HttpRequest req = HttpRequest.newBuilder()
@@ -227,6 +233,8 @@ public class ParkingHistoryUI extends JFrame {
 
             @Override
             protected void done() {
+                if (activeRequest != this || isCancelled()) return;
+                activeRequest = null;
                 try {
                     List<TicketDTO> list = get();
                     fillTable(list);
@@ -237,7 +245,8 @@ public class ParkingHistoryUI extends JFrame {
                             ex.getMessage(), "API Error", JOptionPane.ERROR_MESSAGE);
                 }
             }
-        }.execute();
+        };
+        activeRequest.execute();
     }
 
     private void fillTable(List<TicketDTO> list) {

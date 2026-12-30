@@ -12,9 +12,6 @@ public class LoginUI extends JFrame {
         super("Parking • Login");
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(460, 340);
-
-        setLocationRelativeTo(null);
         setResizable(false);
 
 
@@ -26,6 +23,9 @@ public class LoginUI extends JFrame {
         passwordField.putClientProperty("JTextField.placeholderText", "Your password");
 
         setContentPane(buildUI());
+        pack();
+        setSize(Math.max(460, getWidth()), Math.max(340, getHeight()));
+        setLocationRelativeTo(null);
     }
 
     private JComponent buildUI() {

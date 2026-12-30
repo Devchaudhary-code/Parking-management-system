@@ -5,9 +5,16 @@ import com.dev.parking.entity.TicketStatus;
 import com.dev.parking.entity.VehicleType;
 import com.dev.parking.repository.TicketRepository;
 import com.dev.parking.repository.TicketSpecifications;
+import com.dev.parking.service.TicketService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @RestController
@@ -15,11 +22,19 @@ import java.util.List;
 public class TicketApiController {
 
     private final TicketRepository repo;
+    private final TicketService service;
 
-    public TicketApiController(TicketRepository repo) {
+    public TicketApiController(TicketRepository repo, TicketService service) {
         this.repo = repo;
+        this.service = service;
     }
 
+    public record EntryRequest(@NotBlank @Size(max = 20) String plate, @NotNull VehicleType type) {}
+
+    @PostMapping("/entry")
+    public Ticket entry(@Valid @RequestBody EntryRequest request) {
+        return service.manualEntry(request.plate(), request.type());
+    }
 
     @GetMapping
     public List<Ticket> list(
@@ -37,23 +52,17 @@ public class TicketApiController {
         return repo.findAll(spec, s);
     }
 
-
-
-    //helpers
-
-    private String normalizePlate(String plate) {
-        if (plate == null) return null;
-        return plate.trim().toUpperCase();
-    }
-
     private Sort parseSort(String sort) {
         if (sort == null || sort.isBlank()) return Sort.unsorted();
 
-        String[] parts = sort.split(",");
-        if (parts.length == 2) {
-            Sort.Direction dir = "desc".equalsIgnoreCase(parts[1]) ? Sort.Direction.DESC : Sort.Direction.ASC;
-            return Sort.by(dir, parts[0].trim());
+        String[] parts = sort.split(",", -1);
+        String field = parts[0].trim();
+        if (parts.length > 2 || !List.of("id", "plate", "vehicleType", "status", "entryTime", "exitTime", "amount").contains(field)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ticket sort");
         }
-        return Sort.by(sort.trim());
+        Sort.Direction direction = parts.length == 1 ? Sort.Direction.ASC
+                : Sort.Direction.fromOptionalString(parts[1].trim())
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sort direction"));
+        return Sort.by(direction, field);
     }
 }

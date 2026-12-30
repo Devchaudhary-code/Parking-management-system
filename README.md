@@ -53,13 +53,17 @@ historic.sql
 
 ## Database Setup (MySQL)
 
-1) Create a database:
-```sql
-CREATE DATABASE parking_db;
-(Optional) Import sample data:
+Run `historic.sql` in MySQL Workbench. It creates `parking_db` and the empty `tickets` table if needed. Existing rows are preserved.
 
-Open MySQL Workbench
+The backend defaults to MySQL on localhost port 3306 with user `root` and an empty password. Set `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` in your environment to match your local account.
 
-Run historic.sql (if included)
+## Run on Windows
 
-Configure backend DB connection:
+From the project root with JDK 25 and MySQL running, build both modules and start the backend.
+
+```powershell
+.\parking-backend\mvnw.cmd clean package
+.\parking-backend\mvnw.cmd -pl parking-backend spring-boot:run
+```
+
+Run `ParkingHistoryUI.main` in your IDE. Sign in with the existing demo account (`admin` / `admin123`). The history view starts with closed tickets. Select **ALL** under Status to include open tickets.
